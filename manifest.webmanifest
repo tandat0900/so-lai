@@ -1,0 +1,44 @@
+{
+ "id": "./",
+ "name": "Sổ Lãi",
+ "short_name": "Sổ Lãi",
+ "description": "Tính lãi, theo dõi khoản gửi và lên kế hoạch tiền",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f5f6f8",
+ "theme_color": "#f5f6f8",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Dòng tiền",
+   "url": "./#dong-tien"
+  },
+  {
+   "name": "So sánh",
+   "url": "./#so-sanh"
+  },
+  {
+   "name": "Kế hoạch",
+   "url": "./#ke-hoach"
+  }
+ ]
+}

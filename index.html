@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sổ Lãi</title>
+<meta name="description" content="Tính lãi, theo dõi khoản gửi và lên kế hoạch tiền. Dùng được khi mất mạng.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#121212" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sổ Lãi">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Màu theo tông Techcombank: đỏ #ed1b24, đen, trắng, xám. Đỏ là khung, nút chính và Bảo Lộc; than đen là Phát Lộc;
+   xanh lá chỉ dành cho tiền lãi; vàng hổ phách là cảnh báo. --btn đậm hơn đỏ gốc một chút để chữ trắng đủ tương phản.
+   Mỗi sản phẩm có 4 mức: --x mảng màu, --x-s nền nhạt, --x-l nét biểu đồ, --x-t chữ. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f8,#121212);--card:light-dark(#fff,#1e1e1f);--pan:light-dark(#f1f2f4,#2b2b2d);--ink:light-dark(#1a1a1a,#f5f5f5);--mut:light-dark(#616161,#b3b3b3);--line:light-dark(#e3e4e6,#38383b);--edge:light-dark(#8a8a8a,#7d7d80);
+--pri:light-dark(#d0101a,#ff7d82);--btn:#d9121b;--up:light-dark(#0b7a4b,#4fd39a);--warn-s:light-dark(#fff1cf,#3d2f0c);--warn-t:light-dark(#6e4a00,#f6cf73);
+--bl:#ed1b24;--bl-s:light-dark(#fdeaeb,#45191c);--bl-l:light-dark(#ed1b24,#ff5a61);--bl-t:light-dark(#b30d16,#ffb0b3);
+--pl:light-dark(#404040,#c4c4c4);--pl-s:light-dark(#e3e4e6,#404043);--pl-l:light-dark(#404040,#d0d0d0);--pl-t:light-dark(#2b2b2b,#f0f0f0);
+--num:"Barlow Condensed","Arial Narrow",sans-serif;--r:14px;--rs:10px;--nav:64px;--sb:env(safe-area-inset-bottom,0px);--gx:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:16px 0 calc(var(--nav) + var(--sb) + 24px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(var(--nav) + var(--sb) + 24px)}
+h1,h2,h3,p,ul{margin:0}ul{list-style:none;padding:0}
+h2{font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em;text-wrap:balance}h3{font-size:16px;line-height:1.4;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:var(--rs);touch-action:manipulation;transition:background-color .15s,border-color .15s,opacity .15s}
+button:active{opacity:.7}
+:focus-visible{outline:3px solid var(--pl-l);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mut{color:var(--mut);font-size:14px}
+.num{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}
+[hidden]{display:none!important}
+
+/* Khung app */
+.app{max-width:1240px;margin-inline:auto;padding-inline:var(--gx)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:36px;height:36px;border-radius:9px;display:block}
+.brand h1{font-size:18px;line-height:1.2;font-weight:600}.brand span{display:block;font-size:12px;line-height:1.3;color:var(--mut)}
+#syB{flex:none;border:1px solid var(--line);background:var(--card);padding:0 14px;border-radius:22px;font-size:13px;font-weight:500;display:flex;gap:8px;align-items:center;max-width:50vw;text-align:left;line-height:1.2}
+#syB i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--edge)}#syB[data-s=ok] i{background:var(--up)}#syB[data-s=off] i,#syB[data-s=run] i{background:var(--pl-l)}#syB[data-s=err] i{background:var(--bl)}
+.nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:0 var(--gx) var(--sb);display:grid;grid-template-columns:repeat(4,1fr)}
+.nav button{height:var(--nav);border:0;background:none;padding:0;font-size:12px;font-weight:500;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.nav .ic{width:56px;height:28px;padding:3px 0;border-radius:14px}
+.nav [aria-current=page]{color:var(--pri);font-weight:600}.nav [aria-current=page] .ic{background:var(--bl-s)}
+#inst{background:var(--pl-s);color:var(--pl-t);border-radius:var(--r);padding:12px 12px 12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:16px}#inst button{background:var(--card);color:var(--ink);border:0;padding:0 14px;flex:none;font-weight:500}
+
+/* Thẻ, lưới */
+.card{background:var(--card);border-radius:var(--r);padding:20px 16px}
+.grid{display:grid;gap:16px;align-items:start}.stack{display:grid;gap:16px}
+.lead{margin-top:4px}
+/* Mở theo địa chỉ #muc thì vẫn đứng ở đầu trang */
+main>section{scroll-margin-top:100vh}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pan);border-radius:12px;padding:4px;margin-bottom:16px;max-width:460px}
+.seg button{border:0;background:none;border-radius:9px;padding:0 6px;font-size:15px;font-weight:500;color:var(--mut)}
+.seg [aria-selected=true]{background:var(--card);color:var(--ink);font-weight:600}
+
+/* Máy tính lãi */
+.c-bl{--c:var(--bl);--cs:var(--bl-s);--cl:var(--bl-l);--ct:var(--bl-t)}.c-pl{--c:var(--pl);--cs:var(--pl-s);--cl:var(--pl-l);--ct:var(--pl-t)}
+.amt{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;border:1px solid var(--edge);border-radius:var(--rs);overflow:hidden;background:var(--card)}
+.amt:focus-within{outline:3px solid var(--pl-l);outline-offset:2px}.amt :focus-visible{outline-offset:-4px}.amt input:focus-visible{outline:0}
+.amt button{border:0;border-radius:0;background:var(--pan);font-size:22px;line-height:1}
+.amt input{border:0;background:none;text-align:center;font:600 26px/1 var(--num);height:52px;width:100%}
+.chips{display:flex;gap:8px;margin-top:10px}
+.chips button{flex:1;border:1px solid var(--line);background:none;border-radius:22px;padding:0 4px;font-size:14px;font-weight:500;white-space:nowrap}
+.chips [aria-pressed=true]{background:var(--cs);border-color:var(--cl);color:var(--ct);font-weight:600}
+.res{margin-top:22px}
+.big{font:600 clamp(52px,16vw,76px)/1 var(--num);color:var(--up);white-space:nowrap;font-variant-numeric:tabular-nums}
+.big.long{font-size:clamp(36px,11vw,60px)}.big small{font-size:.5em}
+.sub{margin-top:6px}
+.tot{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:14px;color:var(--mut);margin-top:6px}.tot b{font-weight:600;color:var(--ink)}
+.ch{display:block;width:100%;height:clamp(190px,26vw,250px);touch-action:pan-y;cursor:ew-resize;margin-top:14px}
+.sl{margin-top:4px}.sl label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:14px}.sl label span:first-child{white-space:nowrap;color:var(--mut)}.sl label span:last-child{font-weight:600;text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--bl);margin:0;background:none;cursor:pointer}
+.rows{margin-top:12px;display:grid;gap:2px}
+.rows button{width:100%;border:1px solid transparent;background:none;text-align:left;padding:7px 10px;display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.rows button[aria-pressed=true]{background:var(--cs);border-color:var(--cl);font-weight:600}
+.rows .bar{height:8px;border-radius:4px;background:var(--pan);overflow:hidden}.rows .bar i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.rows .num{font-size:20px;line-height:1.1;text-align:right}.rows em{font-style:normal;font-weight:400;display:block;font-size:13px;color:var(--mut)}
+@media(hover:hover){.rows button:hover,.chips button:hover,.gh:hover,.x:hover{background:var(--pan)}.rows button[aria-pressed=true]:hover,.chips [aria-pressed=true]:hover{background:var(--cs)}.go:hover{opacity:.9}}
+
+/* Biểu mẫu */
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:14px}
+.f label,.fl{display:grid;gap:6px;font-size:14px;font-weight:500;align-content:end}
+.f .all{grid-column:1/-1}
+.in{width:100%;height:48px;border:1px solid var(--edge);border-radius:var(--rs);background:var(--card);padding:0 12px;font-size:16px;appearance:none;-webkit-appearance:none;text-align:left}
+input.in[type=date]{padding-right:8px}
+select.in{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-size:6px 6px;background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-repeat:no-repeat;padding-right:30px}
+.in::placeholder{color:var(--mut);opacity:1}
+.ck{display:flex!important;gap:12px;align-items:center;min-height:44px}
+.ck input{width:22px;height:22px;accent-color:var(--bl);flex:none;margin:0}
+.go{background:var(--btn);color:#fff;border:0;padding:0 20px;font-weight:600;min-height:48px}.wide{width:100%;margin-top:12px}
+.gh{background:none;border:1px solid var(--edge);padding:0 14px;font-weight:500;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+details{margin-top:12px}summary{cursor:pointer;min-height:44px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}details[open]>summary::before{transform:rotate(45deg)}
+details .f{margin-top:4px}
+
+/* Ghi chú, kết luận */
+.tips{display:grid;gap:12px}.tips:empty{display:none}.stack>.tips,.card>.tips{margin-top:14px}
+.tips li{position:relative;padding-left:20px;font-size:15px}
+.tips li::before{content:'';position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--edge)}
+.tips li.w2{background:var(--warn-s);color:var(--warn-t);border-radius:var(--rs);padding:12px 14px;font-weight:500}.tips li.w2::before{display:none}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.vs div{background:var(--cs);border-radius:var(--rs);padding:12px 14px}.vs h3{color:var(--ct);display:flex;align-items:center;gap:8px;font-size:15px}.vs h3::before{content:'';width:18px;border-top:3px solid var(--cl)}.vs .c-pl h3::before{border-top-style:dashed}
+.vs div{container-type:inline-size}.vs .num{font-size:clamp(18px,18cqi,38px);line-height:1.15}
+.st{margin-top:16px;display:grid;gap:18px}
+.st .t{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:15px}.st .num{flex:none;font-size:22px;line-height:1.1}
+.st .bar{height:12px;border-radius:6px;overflow:hidden;margin-top:7px;background:var(--pan);display:flex;gap:2px}.st .bar i{display:block;height:100%}
+.ver{padding:16px;border-radius:var(--rs)}.ver .num{font-size:clamp(36px,11vw,52px);line-height:1.1;margin-block:2px;white-space:normal}.ver.b1{background:var(--bl-s)}.ver.b2{background:var(--pl-s)}
+.card .ver+.st{margin-top:18px}.f+.ver{margin-top:18px}
+.lad{margin-top:14px;display:grid;gap:8px}.lad li{position:relative;background:var(--pan);border-radius:var(--rs);overflow:hidden}.lad i{position:absolute;inset:0 auto 0 0;background:var(--pl-s)}.lad i.b{background:var(--bl-s)}
+.lad div{position:relative;padding:10px 14px;font-size:14px}.lad b{display:block;font-size:15px;font-weight:600}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+
+/* Dòng tiền */
+.kpi{background:var(--btn);color:#fff;border-radius:var(--r);padding:20px 18px;margin-bottom:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.kpi p{font-size:14px}.kpi .num{color:#fff;font-size:24px;line-height:1.15}
+.kpi .k1{grid-column:1/-1}.kpi .k1 .num{font-size:clamp(36px,12.5vw,60px);line-height:1.05}
+.kpi .k4{flex-wrap:wrap;grid-column:1/-1;border-top:1px solid #ffffff59;padding-top:14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.list{margin-top:8px}.list>li{padding:16px 0;border-top:1px solid var(--line)}.list>li:first-child{border-top:0;padding-top:8px}
+.list .t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end}.list .t .num{font-size:24px;line-height:1.15;display:block}.list .t div:last-child{text-align:right}.list small{font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;line-height:1.3;padding:3px 9px;border-radius:7px;margin-bottom:4px}.tag.bl{background:var(--bl-s);color:var(--bl-t)}.tag.pl{background:var(--pl-s);color:var(--pl-t)}
+.list .bar{height:8px;border-radius:4px;background:var(--pan);overflow:hidden;margin-top:12px}.list .bar i{display:block;height:100%;border-radius:4px}
+.ends{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);margin-top:6px}.ends b{font-weight:600;color:var(--ink)}
+.list .mut{margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:0 4px;margin:6px 0 -8px -10px}.x{border:0;background:none;padding:0 10px;font-size:14px;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:4px}
+.got{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}
+#fBox{background:var(--pan);border-radius:var(--rs);padding:16px;margin-top:16px}
+.todo{margin-top:8px}.todo li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.todo li:first-child{border-top:0}
+.todo b{font-weight:600}.todo .num{font-size:28px;line-height:1;text-align:center;background:var(--pan);border-radius:var(--rs);padding:9px 2px 7px;align-self:start}.todo .num small{display:block;font:500 12px/1.4 "Be Vietnam Pro",sans-serif;color:var(--mut)}
+.nd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.nd .all{grid-column:1/-1}.nd label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.nd .in{color:var(--ink)}
+.rec{padding:12px 14px;border-radius:var(--rs);background:var(--pan);margin-top:12px;font-size:15px}.rec[data-k=bl]{background:var(--bl-s)}.rec[data-k=pl]{background:var(--pl-s)}
+
+/* Lãi suất */
+.snap{padding:14px 0;border-top:1px solid var(--line)}.snap .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.snap .g div{font-size:13px;color:var(--mut);background:var(--pan);border-radius:8px;padding:8px 10px}.snap .g b{display:block;font:600 22px/1.2 var(--num);color:var(--ink)}
+.r6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+
+/* Hộp đồng bộ, thông báo */
+dialog{border:0;padding:0;width:min(560px,100vw);max-width:100vw;max-height:100dvh;height:100dvh;margin:0 0 0 auto;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000000a6}
+.dh{position:sticky;top:0;z-index:1;background:var(--card);display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}.db{padding:4px 16px 40px}.db h3{margin-top:28px}.db ol{padding-left:22px;margin:10px 0 0;display:grid;gap:8px}.db .fl{margin-top:14px}
+#toast{position:fixed;inset:auto 16px calc(var(--nav) + var(--sb) + 12px);z-index:9;background:light-dark(#212121,#f5f5f5);color:light-dark(#fff,#1a1a1a);border-radius:12px;padding:8px 8px 8px 16px;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:480px;margin-inline:auto;font-size:15px}
+#toast button{background:none;border:0;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+@media(min-width:700px){.kpi{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 28px;padding:24px}.kpi .k4{border:0;padding:0;display:block}.kpi .num{font-size:28px}.kpi .k1 .num{font-size:52px}.card{padding:24px}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}.stack{gap:20px}.grid+.grid{margin-top:20px}}
+@media(max-width:899px){#dong-tien .stack{display:contents}#dong-tien .o2{order:2}#dong-tien .o3{order:3}.grid+.grid{margin-top:16px}}
+@media(min-width:1000px){
+body{padding-bottom:40px}html{scroll-padding-bottom:24px}
+.app{display:grid;grid-template-columns:196px minmax(0,1fr);column-gap:32px;padding-inline:24px}.top{grid-column:1/-1;padding-block:16px}
+.nav{position:sticky;inset:16px auto auto;align-self:start;display:grid;grid-template-columns:1fr;gap:4px;background:none;border:0;padding:0}
+.nav button{height:48px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:15px}.nav .ic{width:22px;height:22px;padding:0;border-radius:0}.nav [aria-current=page]{background:var(--card)}.nav [aria-current=page] .ic{background:none}
+#toast{bottom:24px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><h1>Sổ Lãi</h1><span>Không phải ngân hàng</span></div></div><button id="syB" data-s="local"><i></i><span id="syT">Trên máy này</span></button></header>
+<nav class="nav" aria-label="Các phần">
+<button data-go="dong-tien"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.5A1.75 1.75 0 0 1 4 6.25 2.25 2.25 0 0 1 6.25 4H17v4"/><path d="M16 14h.01"/></svg>Dòng tiền</button>
+<button data-go="calc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>Tính lãi</button>
+<button data-go="ke-hoach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>Kế hoạch</button>
+<button data-go="lai-suat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>Lãi suất</button>
+</nav>
+<main>
+<div id="inst" hidden><span>Cài vào máy trước khi nhập dữ liệu, để dùng được cả khi mất mạng.</span><button id="instB">Cách cài</button></div>
+<div class="seg" id="seg" role="tablist" aria-label="Loại tính lãi" hidden><button role="tab" id="t-bao-loc" aria-controls="bao-loc">Bảo Lộc</button><button role="tab" id="t-phat-loc" aria-controls="phat-loc">Phát Lộc</button><button role="tab" id="t-so-sanh" aria-controls="so-sanh">So sánh</button></div>
+<section id="dong-tien" aria-label="Dòng tiền" hidden>
+ <div class="kpi"><div class="k1"><p>Đang gửi</p><p class="num" id="kP"></p></div><div class="k2"><p>Lãi dự kiến</p><p class="num" id="kI"></p></div><div><p>Lãi đã nhận</p><p class="num" id="kG"></p></div><div class="k4"><p id="kNL">Khoản về gần nhất</p><p class="num" id="kN"></p></div></div>
+ <div class="grid">
+  <div class="stack">
+   <div class="card"><h2>Danh mục đang gửi</h2><p class="mut lead" id="dbS">Đang lưu trên máy này.</p>
+    <ul class="list" id="pList"></ul>
+    <div class="btns"><button class="go" id="fNew">Thêm khoản đang có</button><button class="gh" id="xls">Chép sang Excel</button></div>
+    <div id="fBox" hidden><h3 id="fH"></h3>
+    <div class="f"><label>Sản phẩm<select class="in" id="fK"><option value="pl">Phát Lộc</option><option value="bl">Bảo Lộc</option></select></label><label>Số tiền<input class="in" id="fAmt" inputmode="numeric" data-t="money"></label>
+    <label>Ngày gửi<input class="in" type="date" id="fStart" data-t="date"></label><label>Ngày về<input class="in" type="date" id="fEnd" data-t="date"></label>
+    <label>Lãi suất (%/năm)<input class="in" id="fR" inputmode="decimal" data-t="pct"></label><label>Lãi dự kiến<input class="in" id="fX" inputmode="numeric" data-t="moneyo"></label>
+    <label class="all">Ghi chú<input class="in" id="fN" data-t="text" maxlength="80" placeholder="Ví dụ: quỹ dự phòng"></label></div>
+    <div class="btns"><button class="go" id="fSave">Lưu khoản này</button><button class="gh" id="fCancel">Thôi</button></div></div>
+    <details id="hBox" hidden><summary>Khoản đã nhận tiền</summary><ul class="list" id="hList"></ul></details></div>
+   <div class="card o3"><h2>Cần tiền ngày nào thì gửi vào đâu</h2><p class="mut lead">Hai dòng đầu là ví dụ, sửa lại theo kế hoạch của mình. App thử mọi kỳ hạn rồi chọn cách lãi cao nhất mà vẫn có tiền đúng ngày.</p>
+    <ul class="list" id="nList"></ul><div class="btns"><button class="gh" id="nAdd">Thêm khoản cần chi</button></div></div>
+  </div>
+  <div class="stack">
+   <div class="card o2"><h2>Việc sắp tới</h2><ul class="todo" id="tdL"></ul><div class="btns"><button class="gh" id="ics">Thêm vào lịch</button><button class="gh" id="tdC">Chép danh sách</button></div></div>
+  </div>
+ </div>
+</section>
+<section id="bao-loc" class="c-bl" role="tabpanel" aria-labelledby="t-bao-loc" hidden>
+ <div class="grid">
+  <div class="card">
+   <div class="fl"><label for="blAmt">Số tiền mua chứng chỉ (bội số 10 triệu)</label><div class="amt"><button data-step="blAmt:-10000000" aria-label="Bớt 10 triệu">−</button><input id="blAmt" inputmode="numeric" data-t="money"><button data-step="blAmt:10000000" aria-label="Thêm 10 triệu">+</button></div></div>
+   <div class="chips" role="group" aria-label="Số tiền hay dùng"><button data-set="blAmt:10000000">10 tr</button><button data-set="blAmt:50000000">50 tr</button><button data-set="blAmt:100000000">100 tr</button><button data-set="blAmt:500000000">500 tr</button></div>
+   <div class="res"><div class="big" id="blBig"></div><p class="sub" id="blSub"></p><p class="tot" id="blTot"></p></div>
+   <svg class="ch" id="blCh" role="img" aria-label="Tiền lãi Bảo Lộc theo số ngày nắm giữ"></svg>
+   <div class="sl"><label for="blSl"><span>Kéo để đổi ngày bán</span><span id="blSlT"></span></label><input type="range" id="blSl" min="1" step="1"></div>
+   <button class="go wide" id="blSave">Lưu vào danh mục</button>
+  </div>
+  <div class="stack">
+   <div class="card"><h2>Giữ càng lâu, lợi suất càng cao</h2><ul class="rows" id="blRows"></ul></div>
+   <div class="card"><h2>Ngày và lãi suất</h2>
+    <div class="f"><label>Ngày mua<input class="in" type="date" id="blBuy" data-t="date"></label><label>Ngày bán<input class="in" type="date" id="blSell" data-t="date"></label><label class="all">Hạng hội viên<select class="in" id="tier"><option value="khac">Hội viên thường</option><option value="ins">Inspire</option><option value="pri">Priority, Private</option></select></label>
+    <label class="all" id="blCpL">Lãi suất CCTG sau 6 tháng (%/năm)<input class="in" id="blCp" inputmode="decimal" data-t="pct" placeholder="Hỏi 1800 6556"></label></div>
+    <details><summary>Chỉnh lãi suất</summary><div class="f"><label>Dùng lãi suất của ngày<input class="in" type="date" id="blDate" data-t="date"></label><label>Tự nhập lợi suất (%/năm)<input class="in" id="blOv" inputmode="decimal" data-t="pct"></label></div></details>
+    <p class="mut" id="blSrc" style="margin-top:8px"></p></div>
+   <div class="card"><h2>Cần lưu ý</h2><ul class="tips" id="blTips"></ul></div>
+  </div>
+ </div>
+</section>
+<section id="phat-loc" class="c-pl" role="tabpanel" aria-labelledby="t-phat-loc" hidden>
+ <div class="grid">
+  <div class="card">
+   <div class="fl"><label for="plAmt">Số tiền gửi (từ 1 triệu)</label><div class="amt"><button data-step="plAmt:-1000000" aria-label="Bớt 1 triệu">−</button><input id="plAmt" inputmode="numeric" data-t="money"><button data-step="plAmt:1000000" aria-label="Thêm 1 triệu">+</button></div></div>
+   <div class="chips" role="group" aria-label="Số tiền hay dùng"><button data-set="plAmt:10000000">10 tr</button><button data-set="plAmt:50000000">50 tr</button><button data-set="plAmt:100000000">100 tr</button><button data-set="plAmt:500000000">500 tr</button></div>
+   <div class="res"><div class="big" id="plBig"></div><p class="sub" id="plSub"></p><p class="tot" id="plTot"></p></div>
+   <svg class="ch" id="plCh" role="img" aria-label="Tiền lãi Phát Lộc nếu rút vào từng ngày"></svg>
+   <div class="sl"><label for="plSl"><span>Kéo để thử rút sớm</span><span id="plSlT"></span></label><input type="range" id="plSl" min="1" step="1"></div>
+   <button class="go wide" id="plSave">Lưu vào danh mục</button>
+  </div>
+  <div class="stack">
+   <div class="card"><h2>Chọn kỳ hạn</h2><ul class="rows" id="plRows"></ul></div>
+   <div class="card"><h2>Ngày, ưu đãi và tái tục</h2>
+    <div class="f"><label>Ngày gửi<input class="in" type="date" id="plStart" data-t="date"></label><label>Tự tái tục<select class="in" id="plN"><option value="0">Không</option><option value="1">1 lần</option><option value="2">2 lần</option><option value="3">3 lần</option><option value="5">5 lần</option></select></label>
+    <label class="ck all"><input type="checkbox" id="plBonus">Được cộng ưu đãi khoản đầu tiên trong tháng (kỳ hạn 3, 6, 12 tháng)</label></div>
+    <details><summary>Chỉnh lãi suất</summary><div class="f"><label>Dùng lãi suất của ngày<input class="in" type="date" id="plDate" data-t="date"></label><label>Tự nhập lãi suất (%/năm)<input class="in" id="plOv" inputmode="decimal" data-t="pct"></label><label>Ưu đãi cộng thêm (%/năm)<input class="in" id="plPP" inputmode="decimal" data-t="pct"></label><label>Lãi suất khi tái tục (%/năm)<input class="in" id="plRe" inputmode="decimal" data-t="pct"></label><label class="all">Lãi không kỳ hạn (%/năm)<input class="in" id="kkh" inputmode="decimal" data-t="pct"></label></div></details>
+    <p class="mut" id="plSrc" style="margin-top:8px"></p></div>
+   <div class="card"><h2>Cần lưu ý</h2><ul class="tips" id="plTips"></ul></div>
+  </div>
+ </div>
+</section>
+<section id="so-sanh" role="tabpanel" aria-labelledby="t-so-sanh" hidden>
+ <div class="grid">
+  <div class="card"><h2 id="cHead" aria-live="polite"></h2>
+   <div class="vs"><div class="c-bl"><h3>Bảo Lộc</h3><p class="num" id="cBl"></p></div><div class="c-pl"><h3>Phát Lộc</h3><p class="num" id="cPl"></p></div></div>
+   <svg class="ch" id="cCh" role="img" aria-label="Lãi hai sản phẩm nếu cần tiền vào từng ngày"></svg>
+   <div class="sl"><label for="cSl"><span>Ngày cần tiền</span><span id="cSlT"></span></label><input type="range" id="cSl" min="1" max="395" step="1"></div>
+   <div class="f"><label>Số tiền<input class="in" id="cAmt" inputmode="numeric" data-t="money"></label>
+   <label>Ngày bắt đầu<input class="in" type="date" id="cStart" data-t="date"></label>
+   <label class="all">Kỳ hạn Phát Lộc đem so<select class="in" id="cTerm"><option value="3">3 tháng</option><option value="6">6 tháng</option><option value="12">12 tháng</option></select></label>
+  </div></div>
+  <div class="stack"><div class="card"><h2>Bốn cách gửi trong 12 tháng</h2><ul class="st" id="cSt"></ul></div>
+   <div class="card"><h2>Giả định cho 6 tháng sau</h2><div class="f"><label>Bảo Lộc vòng hai (%/năm)<input class="in" id="bl2" inputmode="decimal" data-t="pct"></label><label>Phát Lộc 6 tháng, kỳ hai (%/năm)<input class="in" id="pl2" inputmode="decimal" data-t="pct"></label></div><ul class="tips" id="cTips"></ul></div></div>
+ </div>
+</section>
+<section id="ke-hoach" aria-label="Kế hoạch" hidden>
+ <div class="grid"><div class="card"><h2>Đang có sổ, nên giữ hay rút?</h2><p class="mut lead">Đang điền số ví dụ. Nhập sổ của mình vào.</p>
+   <div class="f"><label class="all" id="kPL">Lấy từ danh mục<select class="in" id="kPick"></select></label>
+    <label>Số tiền trong sổ<input class="in" id="kAmt" inputmode="numeric" data-t="money"></label><label>Lãi suất sổ (%/năm)<input class="in" id="kRate" inputmode="decimal" data-t="pct"></label>
+    <label>Ngày gửi<input class="in" type="date" id="kStart" data-t="date"></label><label>Kỳ hạn (tháng)<input class="in" id="kTerm" inputmode="numeric" data-t="int"></label>
+    <label>Ngày định rút<input class="in" type="date" id="kOut" data-t="date"></label><label>Vì sao rút<select class="in" id="kWhy"><option value="move">Chuyển chỗ khác</option><option value="cash">Cần tiền gấp</option></select></label>
+    <label class="all" id="kNewL">Lãi suất nơi mới (%/năm)<input class="in" id="kNew" inputmode="decimal" data-t="pct"></label>
+    <label id="kNeedL">Số tiền cần<input class="in" id="kNeed" inputmode="numeric" data-t="money"></label><label id="kLoanL">Lãi vay cầm sổ (%/năm)<input class="in" id="kLoan" inputmode="decimal" data-t="pct" placeholder="Hỏi ngân hàng"></label></div></div>
+  <div class="card"><div class="ver" id="kV"></div><ul class="st" id="kB"></ul><ul class="tips" id="kT"></ul></div></div>
+ <div class="grid"><div class="card"><h2>Chia sổ để tiền về đều</h2>
+   <div class="f"><label class="all">Tổng tiền<input class="in" id="lAmt" inputmode="numeric" data-t="money"></label><label>Chia thành<select class="in" id="lN"><option value="2">2 sổ</option><option value="3">3 sổ</option><option value="4">4 sổ</option><option value="6">6 sổ</option><option value="12">12 sổ</option></select></label><label>Cách nhau<select class="in" id="lGap"><option value="1">1 tháng</option><option value="2">2 tháng</option><option value="3">3 tháng</option></select></label></div><ul class="tips" id="lT"></ul></div>
+  <div class="card"><h2 id="lH"></h2><ul class="lad" id="lL"></ul></div></div>
+ <div class="grid"><div class="card"><h2>Muốn có một khoản vào ngày đã định</h2>
+   <div class="f"><label>Cần có<input class="in" id="gWant" inputmode="numeric" data-t="money"></label><label>Vào ngày<input class="in" type="date" id="gDate" data-t="date"></label><label>Đang có<input class="in" id="gHave" inputmode="numeric" data-t="money"></label><label>Lãi suất bình quân (%/năm)<input class="in" id="gRate" inputmode="decimal" data-t="pct"></label><label class="all">Lạm phát (%/năm)<input class="in" id="gInf" inputmode="decimal" data-t="pct"></label></div><div class="ver b2" id="gV"></div><ul class="tips" id="gT"></ul></div>
+  <div class="card"><h2>Góp thêm mỗi tháng</h2><div class="f"><label>Góp mỗi tháng<input class="in" id="mAdd" inputmode="numeric" data-t="money"></label><label>Số tháng<input class="in" id="mN" inputmode="numeric" data-t="int"></label><label>Vốn ban đầu<input class="in" id="mP" inputmode="numeric" data-t="money"></label><label>Lãi suất bình quân (%/năm)<input class="in" id="mR" inputmode="decimal" data-t="pct"></label></div><ul class="st" id="mOut"></ul></div></div>
+</section>
+<section id="lai-suat" aria-label="Lãi suất" hidden>
+ <div class="grid">
+  <div class="card"><h2>Sổ biểu lãi suất</h2><p class="mut lead">Ô “Dùng lãi suất của ngày” trong Tính lãi tự lấy biểu có hiệu lực vào ngày đó.</p>
+   <h3 style="margin:20px 0 8px"><span class="tag bl">Bảo Lộc</span></h3><div id="rBl"></div><h3 style="margin:20px 0 8px"><span class="tag pl">Phát Lộc Online, trước ưu đãi</span></h3><div id="rPl"></div></div>
+  <div class="stack"><div class="card"><h2>Thêm biểu mới</h2><p class="mut lead" id="rtS">Khi có mạng, app tự lấy biểu chung mới nhất. Biểu tự nhập ở đây chỉ mình thấy.</p>
+   <div class="f"><label class="all">Sản phẩm<select class="in" id="nK"><option value="bl">Bảo Lộc</option><option value="pl">Phát Lộc Online</option></select></label>
+    <label>Áp dụng từ<input class="in" type="date" id="nF" data-t="date"></label><label>Đến hết (bỏ trống nếu chưa biết)<input class="in" type="date" id="nT" data-t="date"></label></div>
+   <div class="r6" id="nR"></div>
+   <div class="btns"><button class="go" id="nSave">Lưu biểu này</button></div></div>
+   <div class="card"><h2>Cách tính và giới hạn</h2><ul class="tips">
+    <li>Lãi = số tiền × số ngày × lãi suất / 365. Cả hai sản phẩm đều được miễn thuế thu nhập cá nhân theo khoản 2 Điều 24 Nghị định 253/2026/NĐ-CP, gồm cả lãi chuyển nhượng CCTG.</li>
+    <li>Lợi suất Bảo Lộc là mức tham khảo. Techcombank không mua lại CCTG của mình và không cam kết luôn có người mua.</li>
+    <li>Trang chưa rõ lợi suất chốt theo ngày mua hay ngày bán, vì Techcombank không nêu. Nên hỏi 1800 6556 trước khi mua.</li>
+    <li>Ngày nghỉ năm 2027 lấy theo lịch đã công bố trên báo. Giờ giao dịch dịp lễ có thể khác.</li>
+   </ul>
+   <p class="mut" style="margin-top:14px">Nguồn: <a href="https://techcombank.com/khach-hang-ca-nhan/tiet-kiem/chung-chi-tien-gui">trang Bảo Lộc</a>, <a href="https://techcombank.com/lp/lai-suat-khoan-tien-gui-dau-tien-fnc">ưu đãi khoản gửi đầu tiên</a>, <a href="https://thuonggiaonline.vn/lai-suat-tiet-kiem-techcombank-thang-122026-giu-nguyen-o-tat-ca-ky-han-post574885.html">biểu Phát Lộc tháng 12/2026</a>, <a href="https://baodauthau.vn/cpi-thang-11-ha-nhiet-ca-nam-du-bao-khoang-45-post214552.html">CPI 11 tháng năm 2026</a>.</p></div></div>
+ </div>
+</section>
+</main>
+</div>
+<dialog id="dlg" aria-labelledby="dlH"><div class="dh"><h2 id="dlH">Đồng bộ và sao lưu</h2><button class="gh" id="dlX">Đóng</button></div><div class="db">
+ <p id="syD" style="margin-top:14px"></p><div class="btns"><button class="go" id="syN" hidden>Đồng bộ ngay</button><button class="go" id="upB" hidden>Cập nhật bản mới</button></div>
+ <div id="how"><h3>Cài lên máy</h3><div class="btns"><button class="go" id="pwa" hidden>Cài app trên máy này</button></div>
+ <ol><li><b>iPhone, iPad:</b> mở trang bằng Safari, bấm nút Chia sẻ, chọn “Thêm vào MH chính”, nếu thấy mục mở như ứng dụng web (Open as Web App) thì để bật.</li><li><b>Android:</b> mở bằng Chrome, bấm nút ba chấm, chọn “Cài đặt ứng dụng”.</li><li><b>Windows, Mac:</b> mở bằng Chrome hoặc Edge, bấm biểu tượng cài ở cuối thanh địa chỉ. Trên Safari của Mac: Tệp, “Thêm vào Dock”.</li></ol></div>
+ <h3>Đồng bộ giữa các máy</h3>
+ <div id="cfOn" hidden><p id="cfR" style="margin-top:8px"></p><div class="btns"><button class="gh" id="cfX">Ngắt đồng bộ trên máy này</button></div></div>
+ <form id="cfF"><p style="margin-top:8px">Dữ liệu nằm trong một kho riêng tư trên GitHub của mình. Làm phần này một lần, rồi nhập cùng kho và mã ở từng máy.</p>
+ <ol><li><a href="https://github.com/new?name=so-lai-data&amp;visibility=private" target="_blank" rel="noopener">Tạo kho so-lai-data</a>, để chế độ Private.</li><li><a href="https://github.com/settings/personal-access-tokens/new?name=So+Lai&amp;description=Dong+bo+app+So+Lai&amp;contents=write" target="_blank" rel="noopener">Tạo mã truy cập</a>: chọn “Only select repositories”, chọn đúng kho so-lai-data, quyền Contents là “Read and write”.</li><li>Dán hai thứ vào đây.</li></ol>
+ <label class="fl">Kho dữ liệu<input class="in" id="cfRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ten-tai-khoan/so-lai-data"></label><label class="fl">Mã truy cập<input class="in" id="cfTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+ <div class="btns"><button class="go" id="cfS">Kết nối</button></div><p class="mut" style="margin-top:10px">Mã chỉ lưu trên máy này và chỉ gửi tới GitHub. Mất máy thì xóa mã trên GitHub là máy đó hết quyền xem dữ liệu mới.</p></form>
+ <h3>Sao lưu bằng tệp</h3><p style="margin-top:8px">Dùng khi không muốn đồng bộ qua GitHub. Nhập tệp sẽ gộp với dữ liệu đang có, bản sửa sau cùng được giữ.</p>
+ <div class="btns"><button class="gh" id="exB">Lưu tệp sao lưu</button><label class="gh" id="imL" style="display:inline-flex;align-items:center;min-height:44px;cursor:pointer">Nhập tệp<input type="file" id="imF" accept=".json,application/json" style="position:absolute;opacity:0;width:1px"></label></div>
+ <p id="dlM" role="status" style="position:sticky;bottom:0;margin-top:16px;padding-block:12px;font-weight:600;background:var(--bg)"></p></div></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Hoàn tác</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
