@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sổ Lãi đã chuyển địa chỉ</title>
-<link rel="canonical" href="https://so-lai.web.app/"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png">
-<style>:root{color-scheme:light dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;font:17px/1.55 system-ui,sans-serif;background:light-dark(#f5f6f8,#121212);color:light-dark(#1a1a1a,#f5f5f5)}main{box-sizing:border-box;width:min(460px,100% - 32px);background:light-dark(#fff,#1e1e1f);border-radius:16px;padding:28px 24px;text-align:center}img{border-radius:16px}h1{font-size:24px;line-height:1.25;margin:16px 0 8px}ol{text-align:left;padding-left:22px}li{margin:8px 0}a.b,button{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:11px;border-radius:12px;font:600 16px/1.5 system-ui,sans-serif;cursor:pointer;text-decoration:none;margin-top:12px}a.b{background:#d9121b;color:#fff}button{background:none;color:inherit;border:1px solid #8a8a8a}[hidden]{display:none!important}</style></head>
+<link rel="canonical" href="https://so-lai.web.app/"><link rel="icon" href="icons/icon-192.png">
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;font:17px/1.55 system-ui,sans-serif;background:#f5f6f8;color:#1a1a1a}main{box-sizing:border-box;width:min(460px,100% - 32px);background:#fff;border-radius:16px;padding:28px 24px;text-align:center}img{border-radius:16px}h1{font-size:24px;line-height:1.25;margin:16px 0 8px}ol{text-align:left;padding-left:22px}li{margin:8px 0}a.b,button{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:11px;border-radius:12px;font:600 16px/1.5 system-ui,sans-serif;cursor:pointer;text-decoration:none;margin-top:12px}a.b{background:#d9121b;color:#fff}button{background:none;color:inherit;border:1px solid #8a8a8a}@media(prefers-color-scheme:dark){body{background:#121212;color:#f5f5f5}main{background:#1e1e1f}}[hidden]{display:none!important}</style></head>
 <body><main><img src="icons/icon-192.png" alt="" width="64" height="64"><h1>Sổ Lãi đã chuyển địa chỉ</h1>
 <p id="go">Đang mở so-lai.web.app…</p>
-<div id="old" hidden><p>Máy này còn <b id="n"></b> khoản lưu ở bản cũ. Chuyển sang bản mới như sau:</p><ol><li>Bấm “Tải tệp sao lưu”.</li><li>Mở bản mới, đăng nhập bằng Google.</li><li>Bấm nút trạng thái ở góc trên bên phải, chọn “Nhập tệp” rồi chọn tệp vừa tải.</li></ol><button id="dl">Tải tệp sao lưu</button></div>
+<div id="old" hidden><p>Máy này còn <b id="n"></b> lưu ở bản cũ. Chuyển sang bản mới như sau:</p><ol><li>Bấm “Tải tệp sao lưu”.</li><li>Mở bản mới, đăng nhập bằng Google.</li><li>Bấm nút trạng thái ở góc trên bên phải, chọn “Nhập tệp” rồi chọn tệp vừa tải.</li></ol><button id="dl">Tải tệp sao lưu</button></div>
+<p id="app" hidden>Biểu tượng này là app cũ. Mở bản mới bằng Safari hoặc Chrome, bấm “Cài app vào máy”, rồi xóa biểu tượng cũ.</p>
 <a class="b" href="https://so-lai.web.app/">Mở bản mới</a></main>
 <script>
 let D=[];try{D=JSON.parse(localStorage.getItem('sl-docs'))||[]}catch{}
 if(!Array.isArray(D))D=[];
-const n=D.filter(d=>d&&!d.del&&d.kind==='pos').length,$=i=>document.getElementById(i);
+const has=k=>D.filter(d=>d&&!d.del&&d.kind===k).length,p=has('pos'),r=has('rate'),n=[p&&p+' khoản gửi',r&&r+' biểu lãi suất',has('needs')&&'danh sách khoản cần chi'].filter(Boolean).join(', '),app=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,$=i=>document.getElementById(i);
 if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
 if(n){$('go').hidden=true;$('old').hidden=false;$('n').textContent=n;
  $('dl').onclick=async()=>{const f=new File([JSON.stringify({app:'so-lai',v:1,docs:D},null,1)],'so-lai-sao-luu.json',{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
-else location.replace('https://so-lai.web.app/');
+if(app){$('go').hidden=true;$('app').hidden=false}
+if(!n&&!app)location.replace('https://so-lai.web.app/');
 </script></body></html>
